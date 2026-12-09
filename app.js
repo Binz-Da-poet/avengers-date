@@ -550,19 +550,63 @@ document.getElementById("clearSeatsBtn").addEventListener("click", () => {
   seatFeedback.textContent = "Đã bỏ chọn — hãy bấm chọn 2 ghế bạn thích trên sơ đồ nhé.";
 });
 
-document.getElementById("confirmDateBtn").addEventListener("click", () => {
+const NOTIFY_EMAIL_ENDPOINT = "https://formsubmit.co/ajax/trannhanhau12061998@gmail.com";
+const confirmDateBtn = document.getElementById("confirmDateBtn");
+
+confirmDateBtn.addEventListener("click", async () => {
   if (!state.selectedSeats.length) {
     confirmToast.style.color = "#fda4af";
     confirmToast.textContent = "Chọn ít nhất 1 ghế trên sơ đồ trước khi chốt nha!";
     return;
   }
 
+  const show = getCurrentShowtime();
+  const sortedSeats = sortSeatIds(state.selectedSeats);
+  const note = loveNoteInput ? loveNoteInput.value.trim() : "";
+
+  confirmDateBtn.disabled = true;
+  const originalLabel = confirmDateBtn.textContent;
+  confirmDateBtn.textContent = "Đang chốt kèo... ♥";
+
   state.confirmed = true;
   updateTicket();
   launchConfetti();
-  confirmToast.style.color = "#86efac";
-  confirmToast.textContent =
-    "Đã chốt kèo thành công! Bấm 'Sao chép tin nhắn gửi lại' để gửi xác nhận nha ♥";
+
+  try {
+    const res = await fetch(NOTIFY_EMAIL_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        _subject: `♥ Chốt kèo Avengers: Doomsday (${show.dayLabel} | ${show.time})`,
+        _template: "table",
+        _captcha: "false",
+        Phim: "Avengers: Doomsday (4DX2D) — United Cinemas Canal City 13 (Screen 10)",
+        Ngay_chieu: show.dayLabel,
+        Gio_chieu: show.time,
+        Phien_ban: show.shortFormat,
+        Ghe_chon: sortedSeats.join(" & "),
+        Loi_nhan: note || "(Không có lời nhắn)",
+      }),
+    });
+
+    if (res.ok) {
+      confirmToast.style.color = "#86efac";
+      confirmToast.textContent =
+        "Đã chốt kèo & báo cho tui rồi nha! ♥ Có thể bấm sao chép gửi thêm qua Messenger nếu thích.";
+    } else {
+      throw new Error(`HTTP ${res.status}`);
+    }
+  } catch {
+    confirmToast.style.color = "#fde68a";
+    confirmToast.textContent =
+      "Đã chốt kèo rồi nha ♥ Bấm 'Sao chép tin nhắn gửi lại' để gửi qua Messenger cho chắc ăn nhé!";
+  } finally {
+    confirmDateBtn.disabled = false;
+    confirmDateBtn.textContent = originalLabel;
+  }
 });
 
 document.getElementById("copyReplyBtn").addEventListener("click", async () => {
