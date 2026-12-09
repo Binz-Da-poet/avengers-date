@@ -162,124 +162,30 @@
         </div>
 
         <div id="seatFeedback" class="seat-feedback" aria-live="polite"></div>
-      </div>
-    </section>
 
-    <!-- Step 3: Date Extras & Ticket Confirmation -->
-    <section class="section" id="stepConfirm">
-      <div class="section-header">
-        <span class="step-tag">Bước 3</span>
-        <h2>Thêm gia vị cho buổi hẹn &amp; Chốt vé</h2>
-        <p>Chọn thêm món muốn thưởng thức cùng nhau tại Canal City Hakata nhé.</p>
-      </div>
-
-      <div class="extras-grid" id="extrasGrid">
-        <button class="extra-card selected" data-extra="Bắp phô mai &amp; Nước ngọt" type="button">
-          <span class="extra-icon">🍿</span>
-          <span class="extra-name">Bắp &amp; Nước</span>
-          <span class="extra-desc">Nhâm nhi trước khi ghế rung</span>
-        </button>
-        <button class="extra-card" data-extra="Ăn tối tại Canal City" type="button">
-          <span class="extra-icon">🍜</span>
-          <span class="extra-name">Ăn tối Ramen / Yakiniku</span>
-          <span class="extra-desc">Ngay khu Canal City Hakata</span>
-        </button>
-        <button class="extra-card" data-extra="Trà sữa / Cà phê dạo phố" type="button">
-          <span class="extra-icon">🧋</span>
-          <span class="extra-name">Trà sữa &amp; Dạo phố</span>
-          <span class="extra-desc">Tâm sự sau khi xem xong</span>
-        </button>
-        <button class="extra-card" data-extra="Chụp ảnh kỷ niệm" type="button">
-          <span class="extra-icon">📸</span>
-          <span class="extra-name">Chụp ảnh kỷ niệm</span>
-          <span class="extra-desc">Kèm Poster A3 quà tặng rạp</span>
-        </button>
-      </div>
-
-      <div class="note-input-wrap">
-        <label for="loveNote">Lời nhắn nhỏ gửi cho đối phương (không bắt buộc):</label>
-        <input
-          id="loveNote"
-          type="text"
-          maxlength="120"
-          placeholder="Ví dụ: Đón em lúc 14h30 nhé! Nhớ mặc áo ấm nha ♥"
-        />
-      </div>
-
-      <!-- Golden Date Ticket -->
-      <div class="ticket-wrapper">
-        <article class="ticket" id="dateTicket">
-          <div class="ticket-left">
-            <div class="ticket-header-flex">
-              <img
-                src="assets/avengers-doomsday-poster.jpg"
-                alt="Poster Avengers: Doomsday"
-                class="ticket-thumb"
-              />
-              <div>
-                <div class="ticket-eyebrow">VÉ HẸN HÒ ĐỘC QUYỀN • ADMIT TWO</div>
-                <h3 class="ticket-movie">AVENGERS: DOOMSDAY</h3>
-                <p class="ticket-sub">United Cinemas Canal City 13 • Screen 10 • 4DX2D</p>
-              </div>
+        <div class="quick-summary" id="quickSummary">
+          <div class="quick-summary-info">
+            <div class="qs-line">
+              <span class="qs-label">Suất đã chọn:</span>
+              <strong id="summaryShowtime">—</strong>
             </div>
-
-            <div class="ticket-details">
-              <div>
-                <span class="t-label">Ngày chiếu</span>
-                <strong class="t-val" id="ticketDate">—</strong>
-              </div>
-              <div>
-                <span class="t-label">Giờ chiếu</span>
-                <strong class="t-val" id="ticketTime">—</strong>
-              </div>
-              <div>
-                <span class="t-label">Phiên bản</span>
-                <strong class="t-val" id="ticketFormat">—</strong>
-              </div>
-              <div>
-                <span class="t-label">Vị trí ghế</span>
-                <strong class="t-val accent" id="ticketSeats">Chưa chọn ghế</strong>
-              </div>
-            </div>
-
-            <div class="ticket-extras-row">
-              <span class="t-label">Kế hoạch đi kèm:</span>
-              <span id="ticketExtras">Bắp phô mai &amp; Nước ngọt</span>
-            </div>
-            <div class="ticket-note-row" id="ticketNoteRow" hidden>
-              <span class="t-label">Lời nhắn:</span>
-              <span id="ticketNoteText"></span>
+            <div class="qs-line">
+              <span class="qs-label">Ghế đã chọn:</span>
+              <strong id="summarySeats" class="qs-accent">Chưa chọn ghế</strong>
             </div>
           </div>
 
-          <div class="ticket-divider" aria-hidden="true"></div>
-
-          <div class="ticket-right">
-            <div class="ticket-status" id="ticketStatus">Sẵn sàng chốt lịch</div>
-            <div class="ticket-heart-seal" aria-hidden="true">♥</div>
-            <div class="ticket-code">CC13 • 4DX • 2026</div>
+          <div class="confirm-actions">
+            <button id="confirmDateBtn" class="btn btn-primary btn-lg" type="button">
+              Chốt kèo này luôn ♥
+            </button>
+            <button id="copyReplyBtn" class="btn btn-soft btn-lg" type="button">
+              📋 Sao chép tin nhắn gửi lại
+            </button>
           </div>
-        </article>
+          <p id="confirmToast" class="confirm-toast" aria-live="polite"></p>
+        </div>
       </div>
-
-      <div class="confirm-actions">
-        <button id="confirmDateBtn" class="btn btn-primary btn-lg" type="button">
-          Xác nhận lịch hẹn này ♥
-        </button>
-        <button id="copyReplyBtn" class="btn btn-soft btn-lg" type="button">
-          📋 Sao chép tin nhắn gửi lại
-        </button>
-        <a
-          id="cinemaLinkBtn"
-          class="btn btn-ghost btn-lg"
-          href="https://www.unitedcinemas.jp/canalcity/daily.php?date=2026-12-19"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          🎟️ Mở trang đặt vé rạp
-        </a>
-      </div>
-      <p id="confirmToast" class="confirm-toast" aria-live="polite"></p>
     </section>
   </main>
 

@@ -117,17 +117,8 @@ const seatMapEl = document.getElementById("seatMap");
 const seatMapScroll = document.getElementById("seatMapScroll");
 const activeShowtimePill = document.getElementById("activeShowtimePill");
 const seatFeedback = document.getElementById("seatFeedback");
-const ticketDate = document.getElementById("ticketDate");
-const ticketTime = document.getElementById("ticketTime");
-const ticketFormat = document.getElementById("ticketFormat");
-const ticketSeats = document.getElementById("ticketSeats");
-const ticketExtras = document.getElementById("ticketExtras");
-const ticketNoteRow = document.getElementById("ticketNoteRow");
-const ticketNoteText = document.getElementById("ticketNoteText");
-const ticketStatus = document.getElementById("ticketStatus");
-const dateTicket = document.getElementById("dateTicket");
-const loveNoteInput = document.getElementById("loveNote");
-const cinemaLinkBtn = document.getElementById("cinemaLinkBtn");
+const summaryShowtime = document.getElementById("summaryShowtime");
+const summarySeats = document.getElementById("summarySeats");
 const confirmToast = document.getElementById("confirmToast");
 const shyMessage = document.getElementById("shyMessage");
 
@@ -287,56 +278,23 @@ function updateTicket() {
   const show = getCurrentShowtime();
   const sortedSeats = sortSeatIds(state.selectedSeats);
 
-  ticketDate.textContent = show.dayLabel;
-  ticketTime.textContent = show.time;
-  ticketFormat.textContent = show.shortFormat;
-  ticketSeats.textContent = sortedSeats.length
+  summaryShowtime.textContent = `${show.dayLabel} • ${show.time} (${show.shortFormat})`;
+  summarySeats.textContent = sortedSeats.length
     ? `${sortedSeats.join(" & ")} (${sortedSeats.length} ghế)`
     : "Chưa chọn ghế";
-
-  const extrasArr = Array.from(state.selectedExtras);
-  ticketExtras.textContent = extrasArr.length
-    ? extrasArr.join(" • ")
-    : "Chỉ cần đi cùng nhau là đủ ♥";
-
-  const noteVal = loveNoteInput.value.trim();
-  if (noteVal) {
-    ticketNoteRow.hidden = false;
-    ticketNoteText.textContent = noteVal;
-  } else {
-    ticketNoteRow.hidden = true;
-  }
-
-  cinemaLinkBtn.href = `https://www.unitedcinemas.jp/canalcity/daily.php?date=${show.dateIso}`;
-
-  dateTicket.classList.toggle("confirmed", state.confirmed);
-  ticketStatus.textContent = state.confirmed
-    ? "Đã chốt lịch hẹn ♥"
-    : "Sẵn sàng chốt lịch";
 }
 
 function buildReplyMessage() {
   const show = getCurrentShowtime();
   const sortedSeats = sortSeatIds(state.selectedSeats);
-  const extras = Array.from(state.selectedExtras);
-  const note = loveNoteInput.value.trim();
 
-  const lines = [
-    "Chốt kèo đi xem Avengers: Doomsday (4DX2D) nhé! ♥",
-    `• Rạp: United Cinemas Canal City 13 (Screen 10)`,
+  return [
+    "Chốt kèo đi xem Avengers: Doomsday (4DX2D) nha! ♥",
+    "• Rạp: United Cinemas Canal City 13 (Screen 10)",
     `• Thời gian: ${show.dayLabel} | ${show.time}`,
     `• Phiên bản: ${show.shortFormat}`,
-    `• Ghế mình chọn: ${sortedSeats.length ? sortedSeats.join(" & ") : "Để anh/em chọn giúp"}`,
-  ];
-
-  if (extras.length) {
-    lines.push(`• Kèo đi kèm: ${extras.join(", ")}`);
-  }
-  if (note) {
-    lines.push(`• Lời nhắn: ${note}`);
-  }
-
-  return lines.join("\n");
+    `• Ghế chọn: ${sortedSeats.length ? sortedSeats.join(" & ") : "Để tui chọn giúp"}`,
+  ].join("\n");
 }
 
 // Celebratory romantic confetti animation
@@ -556,27 +514,10 @@ document.getElementById("clearSeatsBtn").addEventListener("click", () => {
   seatFeedback.textContent = "Đã bỏ chọn — hãy bấm chọn 2 ghế bạn thích trên sơ đồ nhé.";
 });
 
-document.querySelectorAll(".extra-card").forEach((card) => {
-  card.addEventListener("click", () => {
-    const label = card.dataset.extra;
-    if (state.selectedExtras.has(label)) {
-      state.selectedExtras.delete(label);
-      card.classList.remove("selected");
-    } else {
-      state.selectedExtras.add(label);
-      card.classList.add("selected");
-    }
-    updateTicket();
-  });
-});
-
-loveNoteInput.addEventListener("input", updateTicket);
-
 document.getElementById("confirmDateBtn").addEventListener("click", () => {
   if (!state.selectedSeats.length) {
     confirmToast.style.color = "#fda4af";
-    confirmToast.textContent = "Bạn chọn ít nhất 1 ghế trên sơ đồ ở Bước 2 trước khi chốt nhé!";
-    document.getElementById("stepSeats").scrollIntoView({ behavior: "smooth" });
+    confirmToast.textContent = "Chọn ít nhất 1 ghế trên sơ đồ trước khi chốt nha!";
     return;
   }
 
@@ -585,7 +526,7 @@ document.getElementById("confirmDateBtn").addEventListener("click", () => {
   launchConfetti();
   confirmToast.style.color = "#86efac";
   confirmToast.textContent =
-    "Đã chốt lịch hẹn thành công! Bấm 'Sao chép tin nhắn gửi lại' để gửi xác nhận nhé ♥";
+    "Đã chốt kèo thành công! Bấm 'Sao chép tin nhắn gửi lại' để gửi xác nhận nha ♥";
 });
 
 document.getElementById("copyReplyBtn").addEventListener("click", async () => {
