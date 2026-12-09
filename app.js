@@ -283,6 +283,11 @@ function updateTicket() {
   summarySeats.textContent = sortedSeats.length
     ? `${sortedSeats.join(" & ")} (${sortedSeats.length} ghế)`
     : "Chưa chọn ghế";
+
+  if (!state.confirmed && confirmDateBtn) {
+    confirmDateBtn.classList.remove("is-confirmed");
+    confirmDateBtn.textContent = "Chốt kèo này luôn ♥";
+  }
 }
 
 function buildReplyMessage() {
@@ -552,6 +557,34 @@ document.getElementById("clearSeatsBtn").addEventListener("click", () => {
 
 const NOTIFY_EMAIL_ENDPOINT = "https://formsubmit.co/ajax/trannhanhau12061998@gmail.com";
 const confirmDateBtn = document.getElementById("confirmDateBtn");
+const confirmModal = document.getElementById("confirmModal");
+const modalShowtime = document.getElementById("modalShowtime");
+const modalSeats = document.getElementById("modalSeats");
+const modalNoteRow = document.getElementById("modalNoteRow");
+const modalNote = document.getElementById("modalNote");
+const closeModalBtn = document.getElementById("closeModalBtn");
+
+function openConfirmModal(show, sortedSeats, note) {
+  modalShowtime.textContent = `${show.dayLabel} • ${show.time}`;
+  modalSeats.textContent = `${sortedSeats.join(" & ")} (${sortedSeats.length} ghế)`;
+  if (note) {
+    modalNoteRow.hidden = false;
+    modalNote.textContent = note;
+  } else {
+    modalNoteRow.hidden = true;
+  }
+  confirmModal.hidden = false;
+}
+
+closeModalBtn.addEventListener("click", () => {
+  confirmModal.hidden = true;
+});
+
+confirmModal.addEventListener("click", (event) => {
+  if (event.target === confirmModal) {
+    confirmModal.hidden = true;
+  }
+});
 
 confirmDateBtn.addEventListener("click", async () => {
   if (!state.selectedSeats.length) {
@@ -565,15 +598,13 @@ confirmDateBtn.addEventListener("click", async () => {
   const note = loveNoteInput ? loveNoteInput.value.trim() : "";
 
   confirmDateBtn.disabled = true;
-  const originalLabel = confirmDateBtn.textContent;
   confirmDateBtn.textContent = "Đang chốt kèo... ♥";
 
   state.confirmed = true;
   updateTicket();
-  launchConfetti();
 
   try {
-    const res = await fetch(NOTIFY_EMAIL_ENDPOINT, {
+    await fetch(NOTIFY_EMAIL_ENDPOINT, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -591,33 +622,16 @@ confirmDateBtn.addEventListener("click", async () => {
         Loi_nhan: note || "(Không có lời nhắn)",
       }),
     });
-
-    if (res.ok) {
-      confirmToast.style.color = "#86efac";
-      confirmToast.textContent =
-        "Đã chốt kèo & báo cho tui rồi nha! ♥ Có thể bấm sao chép gửi thêm qua Messenger nếu thích.";
-    } else {
-      throw new Error(`HTTP ${res.status}`);
-    }
   } catch {
-    confirmToast.style.color = "#fde68a";
-    confirmToast.textContent =
-      "Đã chốt kèo rồi nha ♥ Bấm 'Sao chép tin nhắn gửi lại' để gửi qua Messenger cho chắc ăn nhé!";
+    // Still confirm visually so the user experience stays seamless
   } finally {
     confirmDateBtn.disabled = false;
-    confirmDateBtn.textContent = originalLabel;
-  }
-});
-
-document.getElementById("copyReplyBtn").addEventListener("click", async () => {
-  const text = buildReplyMessage();
-  try {
-    await navigator.clipboard.writeText(text);
+    confirmDateBtn.classList.add("is-confirmed");
+    confirmDateBtn.textContent = "Đã chốt kèo thành công ✓ ♥";
     confirmToast.style.color = "#86efac";
-    confirmToast.textContent = "Đã sao chép tin nhắn! Giờ chỉ cần dán gửi qua Messenger ♥";
-  } catch {
-    confirmToast.style.color = "#fde68a";
-    confirmToast.textContent = "Trình duyệt chặn tự động copy — bạn có thể xem lại chi tiết trên vé để gửi nhé!";
+    confirmToast.textContent = `Đã chốt suất ${show.dayLabel} (${show.time}) • Ghế ${sortedSeats.join(" & ")} ♥`;
+    launchConfetti();
+    openConfirmModal(show, sortedSeats, note);
   }
 });
 

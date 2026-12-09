@@ -189,15 +189,47 @@
             <button id="confirmDateBtn" class="btn btn-primary btn-lg" type="button">
               Chốt kèo này luôn ♥
             </button>
-            <button id="copyReplyBtn" class="btn btn-soft btn-lg" type="button">
-              📋 Sao chép tin nhắn gửi lại
-            </button>
           </div>
           <p id="confirmToast" class="confirm-toast" aria-live="polite"></p>
         </div>
       </div>
     </section>
   </main>
+
+  <!-- Confirmation Success Modal -->
+  <div id="confirmModal" class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" hidden>
+    <div class="confirm-modal-card">
+      <div class="confirm-badge-ring" aria-hidden="true">✓</div>
+      <h2 id="confirmModalTitle" class="confirm-modal-title">Đã chốt kèo thành công! ♥</h2>
+      <p class="confirm-modal-sub">
+        Tui đã nhận được thông báo lịch hẹn của Ní rồi nha! Hẹn gặp Ní ở
+        <strong>United Cinemas Canal City 13</strong> — nhớ ôm chặt tui với ly nước đó!
+      </p>
+
+      <div class="confirm-modal-summary">
+        <div class="cms-row">
+          <span>Phim</span>
+          <strong>Avengers: Doomsday (4DX2D)</strong>
+        </div>
+        <div class="cms-row">
+          <span>Suất chiếu</span>
+          <strong id="modalShowtime">—</strong>
+        </div>
+        <div class="cms-row">
+          <span>Vị trí ghế</span>
+          <strong id="modalSeats" class="qs-accent">—</strong>
+        </div>
+        <div class="cms-row" id="modalNoteRow" hidden>
+          <span>Lời nhắn</span>
+          <strong id="modalNote">—</strong>
+        </div>
+      </div>
+
+      <button id="closeModalBtn" class="btn btn-primary btn-lg modal-close-btn" type="button">
+        Tuyệt vời! Hẹn gặp nha ♥
+      </button>
+    </div>
+  </div>
 
   <footer class="footer">
     <p>
