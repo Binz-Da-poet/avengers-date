@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0913" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Lời Mời Xem Phim — Avengers: Doomsday (4DX2D)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="glow glow-rose"></div>
+    <div class="glow glow-gold"></div>
+    <div class="glow glow-emerald"></div>
+  </div>
+
+  <!-- Hero Section -->
+  <header class="hero is-gate" id="heroGate">
+    <div class="hero-card">
+      <div class="hero-layout">
+        <div class="hero-poster-wrap">
+          <img
+            src="assets/avengers-doomsday-poster.jpg"
+            alt="Minh họa phim Avengers: Doomsday 4DX2D"
+            class="hero-poster"
+          />
+          <div class="poster-tag">4DX2D • SCREEN 10</div>
+        </div>
+
+        <div class="hero-content">
+          <div class="pill-badge">
+            <span class="dot"></span>
+            <span>Lời Mời Hẹn Hò Cuối Tuần • 19–20/12/2026</span>
+          </div>
+
+          <h1 class="hero-title">
+            Đi xem <span class="highlight">Avengers: Doomsday</span><br />
+            cùng nhau nhé?
+          </h1>
+
+          <p class="hero-subtitle">
+            Cuối tuần này theo tui đi thử <strong>4DX2D</strong> ở
+            <strong>United Cinemas Canal City 13</strong> (Hakata) nha — ghế rung lắc như
+            đang cưỡi tên lửa, gió thổi bay tóc mà vẫn cực cháy! Ní chỉ cần bấm đồng ý,
+            chọn giờ với chỗ ngồi xịn nhất, còn lại vé phim, bắp nước… để tui lo hết
+            (nhớ ôm chặt tui và ly nước kẻo ghế lắc văng luôn đó nha)!
+          </p>
+
+          <div class="movie-meta">
+            <div class="meta-item">
+              <span class="meta-label">Phim</span>
+              <span class="meta-value">アベンジャーズ／ドゥームズデイ</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Định dạng</span>
+              <span class="meta-value">【INFINITY VISION】4DX2D</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Rạp &amp; Phòng</span>
+              <span class="meta-value">Canal City 13 • Screen 10</span>
+            </div>
+          </div>
+
+          <div class="hero-actions" id="heroActions">
+            <button id="acceptBtn" class="btn btn-primary" type="button">
+              <span>OK luôn Ní</span>
+              <span class="heart-beat" aria-hidden="true">♥</span>
+            </button>
+            <button id="shyBtn" class="btn btn-ghost btn-runaway" type="button">
+              Bận rồi, có hẹn với anh SÁNG của em rồi
+            </button>
+          </div>
+          <p id="shyMessage" class="shy-message" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container is-hidden" id="planner">
+    <!-- Step 1: Showtime Selection -->
+    <section class="section" id="stepShowtime">
+      <div class="section-header">
+        <span class="step-tag">Bước 1</span>
+        <h2>Chọn ngày &amp; giờ muốn đi</h2>
+        <p>Tất cả là lịch chiếu 4DX2D thực tế tại Screen 10 (cập nhật ngày 09/12/2026).</p>
+      </div>
+
+      <div class="format-filter" role="tablist" aria-label="Lọc theo phiên bản">
+        <button class="filter-chip active" data-filter="all" type="button">Tất cả (4 suất)</button>
+        <button class="filter-chip" data-filter="sub" type="button">Phụ đề Nhật (字幕) — Tiếng Anh gốc</button>
+        <button class="filter-chip" data-filter="dub" type="button">Lồng tiếng Nhật (吹替)</button>
+      </div>
+
+      <div id="showtimeGrid" class="showtime-grid"></div>
+    </section>
+
+    <!-- Step 2: Interactive Seat Map -->
+    <section class="section" id="stepSeats">
+      <div class="section-header">
+        <span class="step-tag">Bước 2</span>
+        <h2>Chọn vị trí chỗ ngồi</h2>
+        <p id="seatSectionSubtitle">
+          Sơ đồ thực tế phòng <strong>Screen 10 (4DX)</strong> — chọn tối đa 2 ghế cho buổi hẹn nhé!
+        </p>
+      </div>
+
+      <div class="seat-panel">
+        <div class="seat-toolbar">
+          <div class="selected-showtime-pill" id="activeShowtimePill"></div>
+          <div class="toolbar-actions">
+            <button id="autoPickBtn" class="btn btn-soft btn-sm" type="button">
+              ✨ Gợi ý cặp ghế đẹp nhất
+            </button>
+            <button id="clearSeatsBtn" class="btn btn-ghost btn-sm" type="button">
+              Chọn lại
+            </button>
+          </div>
+        </div>
+
+        <div class="screen-wrapper">
+          <div class="cinema-screen">
+            <span>MÀN HÌNH • SCREEN 10 (4DX2D)</span>
+          </div>
+        </div>
+
+        <p class="mobile-scroll-hint" aria-hidden="true">← Vuốt ngang để xem toàn bộ 16 ghế →</p>
+
+        <div class="seat-map-scroll" id="seatMapScroll">
+          <div id="seatMap" class="seat-map" role="grid" aria-label="Sơ đồ ghế phòng Screen 10"></div>
+        </div>
+
+        <div class="seat-legend">
+          <div class="legend-item">
+            <span class="legend-dot is-selected"></span>
+            <span>Ghế mình chọn</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot is-prime"></span>
+            <span>Ghế trung tâm đẹp (C–F, 5–12)</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot is-available"></span>
+            <span>Ghế trống</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot is-sold"></span>
+            <span>Đã đặt</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot is-blocked"></span>
+            <span>Khóa (選択不可)</span>
+          </div>
+        </div>
+
+        <div id="seatFeedback" class="seat-feedback" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Step 3: Date Extras & Ticket Confirmation -->
+    <section class="section" id="stepConfirm">
+      <div class="section-header">
+        <span class="step-tag">Bước 3</span>
+        <h2>Thêm gia vị cho buổi hẹn &amp; Chốt vé</h2>
+        <p>Chọn thêm món muốn thưởng thức cùng nhau tại Canal City Hakata nhé.</p>
+      </div>
+
+      <div class="extras-grid" id="extrasGrid">
+        <button class="extra-card selected" data-extra="Bắp phô mai &amp; Nước ngọt" type="button">
+          <span class="extra-icon">🍿</span>
+          <span class="extra-name">Bắp &amp; Nước</span>
+          <span class="extra-desc">Nhâm nhi trước khi ghế rung</span>
+        </button>
+        <button class="extra-card" data-extra="Ăn tối tại Canal City" type="button">
+          <span class="extra-icon">🍜</span>
+          <span class="extra-name">Ăn tối Ramen / Yakiniku</span>
+          <span class="extra-desc">Ngay khu Canal City Hakata</span>
+        </button>
+        <button class="extra-card" data-extra="Trà sữa / Cà phê dạo phố" type="button">
+          <span class="extra-icon">🧋</span>
+          <span class="extra-name">Trà sữa &amp; Dạo phố</span>
+          <span class="extra-desc">Tâm sự sau khi xem xong</span>
+        </button>
+        <button class="extra-card" data-extra="Chụp ảnh kỷ niệm" type="button">
+          <span class="extra-icon">📸</span>
+          <span class="extra-name">Chụp ảnh kỷ niệm</span>
+          <span class="extra-desc">Kèm Poster A3 quà tặng rạp</span>
+        </button>
+      </div>
+
+      <div class="note-input-wrap">
+        <label for="loveNote">Lời nhắn nhỏ gửi cho đối phương (không bắt buộc):</label>
+        <input
+          id="loveNote"
+          type="text"
+          maxlength="120"
+          placeholder="Ví dụ: Đón em lúc 14h30 nhé! Nhớ mặc áo ấm nha ♥"
+        />
+      </div>
+
+      <!-- Golden Date Ticket -->
+      <div class="ticket-wrapper">
+        <article class="ticket" id="dateTicket">
+          <div class="ticket-left">
+            <div class="ticket-header-flex">
+              <img
+                src="assets/avengers-doomsday-poster.jpg"
+                alt="Poster Avengers: Doomsday"
+                class="ticket-thumb"
+              />
+              <div>
+                <div class="ticket-eyebrow">VÉ HẸN HÒ ĐỘC QUYỀN • ADMIT TWO</div>
+                <h3 class="ticket-movie">AVENGERS: DOOMSDAY</h3>
+                <p class="ticket-sub">United Cinemas Canal City 13 • Screen 10 • 4DX2D</p>
+              </div>
+            </div>
+
+            <div class="ticket-details">
+              <div>
+                <span class="t-label">Ngày chiếu</span>
+                <strong class="t-val" id="ticketDate">—</strong>
+              </div>
+              <div>
+                <span class="t-label">Giờ chiếu</span>
+                <strong class="t-val" id="ticketTime">—</strong>
+              </div>
+              <div>
+                <span class="t-label">Phiên bản</span>
+                <strong class="t-val" id="ticketFormat">—</strong>
+              </div>
+              <div>
+                <span class="t-label">Vị trí ghế</span>
+                <strong class="t-val accent" id="ticketSeats">Chưa chọn ghế</strong>
+              </div>
+            </div>
+
+            <div class="ticket-extras-row">
+              <span class="t-label">Kế hoạch đi kèm:</span>
+              <span id="ticketExtras">Bắp phô mai &amp; Nước ngọt</span>
+            </div>
+            <div class="ticket-note-row" id="ticketNoteRow" hidden>
+              <span class="t-label">Lời nhắn:</span>
+              <span id="ticketNoteText"></span>
+            </div>
+          </div>
+
+          <div class="ticket-divider" aria-hidden="true"></div>
+
+          <div class="ticket-right">
+            <div class="ticket-status" id="ticketStatus">Sẵn sàng chốt lịch</div>
+            <div class="ticket-heart-seal" aria-hidden="true">♥</div>
+            <div class="ticket-code">CC13 • 4DX • 2026</div>
+          </div>
+        </article>
+      </div>
+
+      <div class="confirm-actions">
+        <button id="confirmDateBtn" class="btn btn-primary btn-lg" type="button">
+          Xác nhận lịch hẹn này ♥
+        </button>
+        <button id="copyReplyBtn" class="btn btn-soft btn-lg" type="button">
+          📋 Sao chép tin nhắn gửi lại
+        </button>
+        <a
+          id="cinemaLinkBtn"
+          class="btn btn-ghost btn-lg"
+          href="https://www.unitedcinemas.jp/canalcity/daily.php?date=2026-12-19"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          🎟️ Mở trang đặt vé rạp
+        </a>
+      </div>
+      <p id="confirmToast" class="confirm-toast" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      Dữ liệu suất chiếu &amp; ghế trống tham khảo từ United Cinemas Canal City 13 (ngày 09/12/2026).
+      Nhớ đặt vé sớm để giữ được cặp ghế đẹp nhất nhé ♥
+    </p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

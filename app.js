@@ -1,0 +1,582 @@
+const ROWS = ["A", "B", "C", "D", "E", "F"];
+const PODS = [
+  [1, 2, 3, 4],
+  [5, 6, 7, 8],
+  [9, 10, 11, 12],
+  [13, 14, 15, 16],
+];
+
+// Consistently blocked (選択不可) in Screen 10 across all 4DX2D shows
+const BLOCKED_SEATS = new Set([
+  "C1", "C2", "C3", "C4",
+  "D9", "D10", "D11", "D12",
+]);
+
+const SHOWTIMES = [
+  {
+    id: "sat-sub",
+    dateIso: "2026-12-19",
+    dayLabel: "Thứ Bảy, 19/12/2026",
+    time: "15:15 – 18:01",
+    formatKey: "sub",
+    formatLabel: "Phụ đề Nhật (字幕) • Tiếng Anh gốc",
+    shortFormat: "4DX2D Phụ đề (字幕)",
+    badge: "✨ Đẹp nhất (Phụ đề)",
+    badgeWarn: false,
+    availableCount: 70,
+    note: "Còn nhiều cặp ghế trung tâm đẹp như E10–E11, D5–D6, C5–C7.",
+    bestPair: ["E10", "E11"],
+    sold: [
+      "B9", "B10",
+      "C8", "C9", "C10",
+      "D7",
+      "E5", "E6", "E7", "E8", "E9", "E12",
+      "F5", "F6", "F8", "F9", "F10", "F13",
+    ],
+  },
+  {
+    id: "sun-sub",
+    dateIso: "2026-12-20",
+    dayLabel: "Chủ Nhật, 20/12/2026",
+    time: "12:05 – 14:51",
+    formatKey: "sub",
+    formatLabel: "Phụ đề Nhật (字幕) • Tiếng Anh gốc",
+    shortFormat: "4DX2D Phụ đề (字幕)",
+    badge: "Còn cặp ghế trung tâm",
+    badgeWarn: false,
+    availableCount: 64,
+    note: "Suất trưa Chủ Nhật thoáng, còn cặp E11–E12, D5–D6, C5–C6.",
+    bestPair: ["E11", "E12"],
+    sold: [
+      "A7", "A8", "A9", "A10", "A12",
+      "C7", "C8", "C9", "C10", "C11",
+      "D7", "D8",
+      "E5", "E6", "E7", "E8", "E9", "E10", "E13",
+      "F6", "F8", "F9", "F11", "F12",
+    ],
+  },
+  {
+    id: "sun-dub",
+    dateIso: "2026-12-20",
+    dayLabel: "Chủ Nhật, 20/12/2026",
+    time: "18:45 – 21:31",
+    formatKey: "dub",
+    formatLabel: "Lồng tiếng Nhật (吹替)",
+    shortFormat: "4DX2D Lồng tiếng (吹替)",
+    badge: "💎 Nhiều ghế VIP nhất",
+    badgeWarn: false,
+    availableCount: 84,
+    note: "Gần như còn nguyên rạp! Cả cụm E5–E8, E10–E12, D5–D7 đều trống.",
+    bestPair: ["E7", "E8"],
+    sold: ["A8", "C8", "D8", "E9"],
+  },
+  {
+    id: "sat-dub",
+    dateIso: "2026-12-19",
+    dayLabel: "Thứ Bảy, 19/12/2026",
+    time: "11:50 – 14:36",
+    formatKey: "dub",
+    formatLabel: "Lồng tiếng Nhật (吹替)",
+    shortFormat: "4DX2D Lồng tiếng (吹替)",
+    badge: "Khu giữa gần kín",
+    badgeWarn: true,
+    availableCount: 57,
+    note: "Khu trung tâm C–F chỉ còn ghế lẻ; cặp gần nhất là B9–B10 hoặc E13–E14.",
+    bestPair: ["B9", "B10"],
+    sold: [
+      "A8",
+      "B7", "B8",
+      "C5", "C6", "C8", "C9", "C10", "C11", "C12",
+      "D6", "D7", "D8", "D13", "D14",
+      "E5", "E6", "E7", "E8", "E9", "E10", "E11",
+      "F4", "F5", "F6", "F7", "F8", "F9", "F11", "F13", "F16",
+    ],
+  },
+];
+
+const SHY_LINES = [
+  "Ủa ai cho đi với anh SÁNG? Chọn lại 'OK luôn Ní' đi nè 😤",
+  "Nút này bị lỗi rồi, không bấm được đâu nha! 😂",
+  "Chạy tiếp nè, đừng hòng bấm trúng 🏃‍♂️💨",
+  "Anh SÁNG bận rồi, đi xem Avengers 4DX với tui mới vui chứ! ♥",
+  "Thôi bấm 'OK luôn Ní' đi mà, để tui bao bắp nước luôn đó 🥺",
+];
+
+const state = {
+  filter: "all",
+  selectedShowtimeId: SHOWTIMES[0].id,
+  selectedSeats: [...SHOWTIMES[0].bestPair],
+  selectedExtras: new Set(["Bắp phô mai & Nước ngọt"]),
+  shyClicks: 0,
+  confirmed: false,
+};
+
+// DOM references
+const showtimeGrid = document.getElementById("showtimeGrid");
+const seatMapEl = document.getElementById("seatMap");
+const seatMapScroll = document.getElementById("seatMapScroll");
+const activeShowtimePill = document.getElementById("activeShowtimePill");
+const seatFeedback = document.getElementById("seatFeedback");
+const ticketDate = document.getElementById("ticketDate");
+const ticketTime = document.getElementById("ticketTime");
+const ticketFormat = document.getElementById("ticketFormat");
+const ticketSeats = document.getElementById("ticketSeats");
+const ticketExtras = document.getElementById("ticketExtras");
+const ticketNoteRow = document.getElementById("ticketNoteRow");
+const ticketNoteText = document.getElementById("ticketNoteText");
+const ticketStatus = document.getElementById("ticketStatus");
+const dateTicket = document.getElementById("dateTicket");
+const loveNoteInput = document.getElementById("loveNote");
+const cinemaLinkBtn = document.getElementById("cinemaLinkBtn");
+const confirmToast = document.getElementById("confirmToast");
+const shyMessage = document.getElementById("shyMessage");
+
+function getCurrentShowtime() {
+  return SHOWTIMES.find((s) => s.id === state.selectedShowtimeId) || SHOWTIMES[0];
+}
+
+function isPrimeSeat(row, col) {
+  return ["C", "D", "E", "F"].includes(row) && col >= 5 && col <= 12;
+}
+
+function sortSeatIds(seats) {
+  return [...seats].sort((a, b) => {
+    const rowDiff = a.charCodeAt(0) - b.charCodeAt(0);
+    if (rowDiff !== 0) return rowDiff;
+    return parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10);
+  });
+}
+
+function renderShowtimes() {
+  const filtered = SHOWTIMES.filter(
+    (s) => state.filter === "all" || s.formatKey === state.filter
+  );
+
+  showtimeGrid.innerHTML = filtered
+    .map((show) => {
+      const isSelected = show.id === state.selectedShowtimeId;
+      return `
+        <button
+          type="button"
+          class="showtime-card ${isSelected ? "selected" : ""}"
+          data-id="${show.id}"
+          aria-pressed="${isSelected}"
+        >
+          <div class="showtime-top">
+            <span class="showtime-day">${show.dayLabel}</span>
+            <span class="showtime-badge ${show.badgeWarn ? "warn" : ""}">${show.badge}</span>
+          </div>
+          <div class="showtime-time">${show.time}</div>
+          <div class="showtime-meta-row">
+            <span class="format-pill ${show.formatKey}">${show.formatLabel}</span>
+            <span class="seats-count">Còn ${show.availableCount}/88 ghế</span>
+          </div>
+          <p class="showtime-note">${show.note}</p>
+        </button>
+      `;
+    })
+    .join("");
+
+  showtimeGrid.querySelectorAll(".showtime-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      const nextId = card.dataset.id;
+      if (nextId === state.selectedShowtimeId) return;
+      state.selectedShowtimeId = nextId;
+      const nextShow = getCurrentShowtime();
+      state.selectedSeats = [...nextShow.bestPair];
+      state.confirmed = false;
+      renderShowtimes();
+      renderSeatMap();
+      updateTicket();
+      seatFeedback.textContent = `Đã gợi ý sẵn cặp ghế đẹp ${state.selectedSeats.join(" & ")} cho suất ${nextShow.time} ✨`;
+    });
+  });
+}
+
+function renderSeatMap() {
+  const show = getCurrentShowtime();
+  const soldSet = new Set(show.sold);
+
+  activeShowtimePill.textContent = `${show.dayLabel} • ${show.time} • ${show.shortFormat}`;
+
+  seatMapEl.innerHTML = "";
+
+  ROWS.forEach((row) => {
+    const rowEl = document.createElement("div");
+    rowEl.className = "seat-row";
+
+    const leftLabel = document.createElement("span");
+    leftLabel.className = "row-label";
+    leftLabel.textContent = row;
+    rowEl.appendChild(leftLabel);
+
+    PODS.forEach((pod, podIdx) => {
+      const podEl = document.createElement("div");
+      podEl.className = `pod-group ${podIdx === 1 || podIdx === 2 ? "center-pod" : ""}`;
+
+      pod.forEach((col) => {
+        const seatId = `${row}${col}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "seat-btn";
+        btn.textContent = col;
+        btn.dataset.seat = seatId;
+
+        const isBlocked = BLOCKED_SEATS.has(seatId);
+        const isSold = soldSet.has(seatId);
+        const isSelected = state.selectedSeats.includes(seatId);
+        const prime = isPrimeSeat(row, col);
+
+        if (isBlocked) {
+          btn.classList.add("is-blocked");
+          btn.disabled = true;
+          btn.title = `${seatId} — Khóa (選択不可)`;
+        } else if (isSold) {
+          btn.classList.add("is-sold");
+          btn.disabled = true;
+          btn.title = `${seatId} — Đã có người đặt`;
+        } else {
+          if (prime) btn.classList.add("is-prime");
+          if (isSelected) btn.classList.add("is-selected");
+          btn.title = prime
+            ? `${seatId} — Vị trí trung tâm đẹp nhất`
+            : `${seatId} — Ghế trống`;
+
+          btn.addEventListener("click", () => toggleSeat(seatId, row, col));
+        }
+
+        podEl.appendChild(btn);
+      });
+
+      rowEl.appendChild(podEl);
+    });
+
+    const rightLabel = document.createElement("span");
+    rightLabel.className = "row-label";
+    rightLabel.textContent = row;
+    rowEl.appendChild(rightLabel);
+
+    seatMapEl.appendChild(rowEl);
+  });
+}
+
+function toggleSeat(seatId, row, col) {
+  state.confirmed = false;
+  const idx = state.selectedSeats.indexOf(seatId);
+  if (idx >= 0) {
+    state.selectedSeats.splice(idx, 1);
+    seatFeedback.textContent = state.selectedSeats.length
+      ? `Đang chọn ghế ${sortSeatIds(state.selectedSeats).join(" & ")}. Chọn thêm 1 ghế nữa nhé!`
+      : "Bạn hãy bấm chọn 2 ghế mình thích trên sơ đồ nhé.";
+  } else {
+    if (state.selectedSeats.length >= 2) {
+      // Replace the oldest selected seat so choosing a new pair feels effortless
+      state.selectedSeats.shift();
+    }
+    state.selectedSeats.push(seatId);
+    const sorted = sortSeatIds(state.selectedSeats);
+    const quality = isPrimeSeat(row, col) ? " (góc nhìn trung tâm cực đẹp!)" : "";
+    seatFeedback.textContent = `Đã chọn: ${sorted.join(" & ")}${quality}`;
+  }
+
+  renderSeatMap();
+  updateTicket();
+}
+
+function updateTicket() {
+  const show = getCurrentShowtime();
+  const sortedSeats = sortSeatIds(state.selectedSeats);
+
+  ticketDate.textContent = show.dayLabel;
+  ticketTime.textContent = show.time;
+  ticketFormat.textContent = show.shortFormat;
+  ticketSeats.textContent = sortedSeats.length
+    ? `${sortedSeats.join(" & ")} (${sortedSeats.length} ghế)`
+    : "Chưa chọn ghế";
+
+  const extrasArr = Array.from(state.selectedExtras);
+  ticketExtras.textContent = extrasArr.length
+    ? extrasArr.join(" • ")
+    : "Chỉ cần đi cùng nhau là đủ ♥";
+
+  const noteVal = loveNoteInput.value.trim();
+  if (noteVal) {
+    ticketNoteRow.hidden = false;
+    ticketNoteText.textContent = noteVal;
+  } else {
+    ticketNoteRow.hidden = true;
+  }
+
+  cinemaLinkBtn.href = `https://www.unitedcinemas.jp/canalcity/daily.php?date=${show.dateIso}`;
+
+  dateTicket.classList.toggle("confirmed", state.confirmed);
+  ticketStatus.textContent = state.confirmed
+    ? "Đã chốt lịch hẹn ♥"
+    : "Sẵn sàng chốt lịch";
+}
+
+function buildReplyMessage() {
+  const show = getCurrentShowtime();
+  const sortedSeats = sortSeatIds(state.selectedSeats);
+  const extras = Array.from(state.selectedExtras);
+  const note = loveNoteInput.value.trim();
+
+  const lines = [
+    "Chốt kèo đi xem Avengers: Doomsday (4DX2D) nhé! ♥",
+    `• Rạp: United Cinemas Canal City 13 (Screen 10)`,
+    `• Thời gian: ${show.dayLabel} | ${show.time}`,
+    `• Phiên bản: ${show.shortFormat}`,
+    `• Ghế mình chọn: ${sortedSeats.length ? sortedSeats.join(" & ") : "Để anh/em chọn giúp"}`,
+  ];
+
+  if (extras.length) {
+    lines.push(`• Kèo đi kèm: ${extras.join(", ")}`);
+  }
+  if (note) {
+    lines.push(`• Lời nhắn: ${note}`);
+  }
+
+  return lines.join("\n");
+}
+
+// Celebratory romantic confetti animation
+function launchConfetti() {
+  const canvas = document.getElementById("confettiCanvas");
+  const ctx = canvas.getContext("2d");
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = ["#ff5c8a", "#f48fb1", "#f0c987", "#ffffff", "#86efac"];
+  const particles = Array.from({ length: 90 }, () => ({
+    x: Math.random() * canvas.width,
+    y: -20 - Math.random() * 180,
+    size: 5 + Math.random() * 6,
+    speedY: 2.4 + Math.random() * 3.6,
+    speedX: (Math.random() - 0.5) * 2.4,
+    rot: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 0.14,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    isHeart: Math.random() > 0.55,
+  }));
+
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach((p) => {
+      p.x += p.speedX;
+      p.y += p.speedY;
+      p.rot += p.rotSpeed;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+
+      if (p.isHeart) {
+        ctx.font = `${Math.round(p.size * 2.1)}px serif`;
+        ctx.fillText("♥", -p.size / 2, p.size / 2);
+      } else {
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+      }
+      ctx.restore();
+    });
+
+    frame += 1;
+    if (frame < 165) {
+      requestAnimationFrame(draw);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+  draw();
+}
+
+// Event bindings
+const heroGate = document.getElementById("heroGate");
+const plannerEl = document.getElementById("planner");
+const acceptBtn = document.getElementById("acceptBtn");
+const shyBtn = document.getElementById("shyBtn");
+
+function dodgeRunawayButton(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  const line = SHY_LINES[state.shyClicks % SHY_LINES.length];
+  state.shyClicks += 1;
+  shyMessage.textContent = line;
+
+  const prevRect = shyBtn.getBoundingClientRect();
+
+  // Move to body & apply dodging style first so offsetWidth/Height match final dimensions
+  if (!shyBtn.classList.contains("is-dodging")) {
+    document.body.appendChild(shyBtn);
+    shyBtn.style.left = `${Math.round(prevRect.left)}px`;
+    shyBtn.style.top = `${Math.round(prevRect.top)}px`;
+    shyBtn.classList.add("is-dodging");
+    void shyBtn.offsetWidth;
+  }
+
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = window.innerHeight;
+  const btnW = shyBtn.offsetWidth;
+  const btnH = shyBtn.offsetHeight;
+  const acceptRect = acceptBtn.getBoundingClientRect();
+
+  const marginX = 14;
+  // Keep clear of iPhone Dynamic Island at top and Home Indicator at bottom
+  const marginTop = 64;
+  const marginBottom = 44;
+  const minX = marginX;
+  const maxX = Math.max(minX, vw - btnW - marginX);
+  const minY = marginTop;
+  const maxY = Math.max(minY, vh - btnH - marginBottom);
+
+  let nextX = minX;
+  let nextY = minY;
+
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const candidateX = minX + Math.random() * Math.max(0, maxX - minX);
+    const candidateY = minY + Math.random() * Math.max(0, maxY - minY);
+
+    // Avoid overlapping the "OK luôn Ní" button
+    const overlapsAccept =
+      candidateX < acceptRect.right + 14 &&
+      candidateX + btnW > acceptRect.left - 14 &&
+      candidateY < acceptRect.bottom + 14 &&
+      candidateY + btnH > acceptRect.top - 14;
+
+    // Ensure it moves noticeably away from its current spot
+    const movedFarEnough =
+      Math.hypot(candidateX - prevRect.left, candidateY - prevRect.top) > 90;
+
+    if (!overlapsAccept && movedFarEnough) {
+      nextX = candidateX;
+      nextY = candidateY;
+      break;
+    }
+    nextX = candidateX;
+    nextY = candidateY;
+  }
+
+  // Strictly clamp inside viewport bounds
+  nextX = Math.max(minX, Math.min(nextX, maxX));
+  nextY = Math.max(minY, Math.min(nextY, maxY));
+
+  shyBtn.style.left = `${Math.round(nextX)}px`;
+  shyBtn.style.top = `${Math.round(nextY)}px`;
+}
+
+// Dodge on hover, touch, pointerdown, and click so it can never be clicked
+shyBtn.addEventListener("mouseenter", dodgeRunawayButton);
+shyBtn.addEventListener("pointerdown", dodgeRunawayButton);
+shyBtn.addEventListener("click", dodgeRunawayButton);
+
+function centerSeatMapScroll() {
+  if (!seatMapScroll) return;
+  const maxScroll = seatMapScroll.scrollWidth - seatMapScroll.clientWidth;
+  if (maxScroll > 0) {
+    seatMapScroll.scrollLeft = Math.round(maxScroll / 2);
+  }
+}
+
+acceptBtn.addEventListener("click", () => {
+  heroGate.classList.remove("is-gate");
+  plannerEl.classList.remove("is-hidden");
+  plannerEl.classList.add("is-revealed");
+  shyBtn.style.display = "none";
+  shyMessage.textContent = "Đỉnh quá Ní ơi! Giờ chọn ngày giờ và cặp ghế đẹp nhất bên dưới nhé ♥";
+  launchConfetti();
+  requestAnimationFrame(centerSeatMapScroll);
+  setTimeout(() => {
+    document.getElementById("stepShowtime").scrollIntoView({ behavior: "smooth" });
+  }, 120);
+});
+
+document.querySelectorAll(".filter-chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll(".filter-chip").forEach((c) => c.classList.remove("active"));
+    chip.classList.add("active");
+    state.filter = chip.dataset.filter;
+
+    const visible = SHOWTIMES.filter(
+      (s) => state.filter === "all" || s.formatKey === state.filter
+    );
+    if (!visible.some((s) => s.id === state.selectedShowtimeId) && visible.length) {
+      state.selectedShowtimeId = visible[0].id;
+      state.selectedSeats = [...visible[0].bestPair];
+      state.confirmed = false;
+      renderSeatMap();
+      updateTicket();
+    }
+    renderShowtimes();
+  });
+});
+
+document.getElementById("autoPickBtn").addEventListener("click", () => {
+  const show = getCurrentShowtime();
+  state.selectedSeats = [...show.bestPair];
+  state.confirmed = false;
+  renderSeatMap();
+  updateTicket();
+  seatFeedback.textContent = `Đã chọn nhanh cặp ghế đẹp nhất: ${show.bestPair.join(" & ")} ✨`;
+});
+
+document.getElementById("clearSeatsBtn").addEventListener("click", () => {
+  state.selectedSeats = [];
+  state.confirmed = false;
+  renderSeatMap();
+  updateTicket();
+  seatFeedback.textContent = "Đã bỏ chọn — hãy bấm chọn 2 ghế bạn thích trên sơ đồ nhé.";
+});
+
+document.querySelectorAll(".extra-card").forEach((card) => {
+  card.addEventListener("click", () => {
+    const label = card.dataset.extra;
+    if (state.selectedExtras.has(label)) {
+      state.selectedExtras.delete(label);
+      card.classList.remove("selected");
+    } else {
+      state.selectedExtras.add(label);
+      card.classList.add("selected");
+    }
+    updateTicket();
+  });
+});
+
+loveNoteInput.addEventListener("input", updateTicket);
+
+document.getElementById("confirmDateBtn").addEventListener("click", () => {
+  if (!state.selectedSeats.length) {
+    confirmToast.style.color = "#fda4af";
+    confirmToast.textContent = "Bạn chọn ít nhất 1 ghế trên sơ đồ ở Bước 2 trước khi chốt nhé!";
+    document.getElementById("stepSeats").scrollIntoView({ behavior: "smooth" });
+    return;
+  }
+
+  state.confirmed = true;
+  updateTicket();
+  launchConfetti();
+  confirmToast.style.color = "#86efac";
+  confirmToast.textContent =
+    "Đã chốt lịch hẹn thành công! Bấm 'Sao chép tin nhắn gửi lại' để gửi xác nhận nhé ♥";
+});
+
+document.getElementById("copyReplyBtn").addEventListener("click", async () => {
+  const text = buildReplyMessage();
+  try {
+    await navigator.clipboard.writeText(text);
+    confirmToast.style.color = "#86efac";
+    confirmToast.textContent = "Đã sao chép tin nhắn! Giờ chỉ cần dán gửi qua Messenger / Zalo / LINE ♥";
+  } catch {
+    confirmToast.style.color = "#fde68a";
+    confirmToast.textContent = "Trình duyệt chặn tự động copy — bạn có thể xem lại chi tiết trên vé để gửi nhé!";
+  }
+});
+
+// Initialize
+renderShowtimes();
+renderSeatMap();
+updateTicket();
+seatFeedback.textContent = `Đang gợi ý sẵn cặp ghế đẹp ${state.selectedSeats.join(" & ")} cho suất ${getCurrentShowtime().time} ✨`;
