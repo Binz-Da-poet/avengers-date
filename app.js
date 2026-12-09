@@ -396,6 +396,7 @@ const heroGate = document.getElementById("heroGate");
 const plannerEl = document.getElementById("planner");
 const acceptBtn = document.getElementById("acceptBtn");
 const shyBtn = document.getElementById("shyBtn");
+let lastDodgeAt = 0;
 
 function dodgeRunawayButton(event) {
   if (event) {
@@ -403,14 +404,27 @@ function dodgeRunawayButton(event) {
     event.stopPropagation();
   }
 
+  // Prevent double-firing when touchstart + pointerdown occur in the same tap
+  const now = Date.now();
+  if (now - lastDodgeAt < 180) return;
+  lastDodgeAt = now;
+
   const line = SHY_LINES[state.shyClicks % SHY_LINES.length];
   state.shyClicks += 1;
   shyMessage.textContent = line;
 
   const prevRect = shyBtn.getBoundingClientRect();
 
-  // Move to body & apply dodging style first so offsetWidth/Height match final dimensions
+  // Move to body while keeping an invisible placeholder so "OK luôn Ní" never shifts under the finger
   if (!shyBtn.classList.contains("is-dodging")) {
+    const placeholder = document.createElement("div");
+    placeholder.id = "shyPlaceholder";
+    placeholder.style.width = `${prevRect.width}px`;
+    placeholder.style.height = `${prevRect.height}px`;
+    placeholder.style.pointerEvents = "none";
+    placeholder.setAttribute("aria-hidden", "true");
+    shyBtn.parentNode.insertBefore(placeholder, shyBtn);
+
     document.body.appendChild(shyBtn);
     shyBtn.style.left = `${Math.round(prevRect.left)}px`;
     shyBtn.style.top = `${Math.round(prevRect.top)}px`;
@@ -442,14 +456,14 @@ function dodgeRunawayButton(event) {
 
     // Avoid overlapping the "OK luôn Ní" button
     const overlapsAccept =
-      candidateX < acceptRect.right + 14 &&
-      candidateX + btnW > acceptRect.left - 14 &&
-      candidateY < acceptRect.bottom + 14 &&
-      candidateY + btnH > acceptRect.top - 14;
+      candidateX < acceptRect.right + 20 &&
+      candidateX + btnW > acceptRect.left - 20 &&
+      candidateY < acceptRect.bottom + 20 &&
+      candidateY + btnH > acceptRect.top - 20;
 
     // Ensure it moves noticeably away from its current spot
     const movedFarEnough =
-      Math.hypot(candidateX - prevRect.left, candidateY - prevRect.top) > 90;
+      Math.hypot(candidateX - prevRect.left, candidateY - prevRect.top) > 100;
 
     if (!overlapsAccept && movedFarEnough) {
       nextX = candidateX;
@@ -468,8 +482,12 @@ function dodgeRunawayButton(event) {
   shyBtn.style.top = `${Math.round(nextY)}px`;
 }
 
-// Dodge on hover, touch, pointerdown, and click so it can never be clicked
-shyBtn.addEventListener("mouseenter", dodgeRunawayButton);
+// On touch screens (iPhone/Android): intercept touchstart with passive:false to cancel iOS ghost clicks
+shyBtn.addEventListener("touchstart", dodgeRunawayButton, { passive: false });
+// On desktop mouse: dodge on hover as well
+if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  shyBtn.addEventListener("mouseenter", dodgeRunawayButton);
+}
 shyBtn.addEventListener("pointerdown", dodgeRunawayButton);
 shyBtn.addEventListener("click", dodgeRunawayButton);
 
@@ -481,11 +499,18 @@ function centerSeatMapScroll() {
   }
 }
 
-acceptBtn.addEventListener("click", () => {
+acceptBtn.addEventListener("click", (event) => {
+  // Guard against any synthetic iOS ghost click right after the runaway button dodged
+  if (Date.now() - lastDodgeAt < 450) {
+    event.preventDefault();
+    return;
+  }
   heroGate.classList.remove("is-gate");
   plannerEl.classList.remove("is-hidden");
   plannerEl.classList.add("is-revealed");
   shyBtn.style.display = "none";
+  const placeholder = document.getElementById("shyPlaceholder");
+  if (placeholder) placeholder.remove();
   shyMessage.textContent = "Đỉnh quá Ní ơi! Giờ chọn ngày giờ và cặp ghế đẹp nhất bên dưới nhé ♥";
   launchConfetti();
   requestAnimationFrame(centerSeatMapScroll);
