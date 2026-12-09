@@ -570,7 +570,7 @@ document.getElementById("copyReplyBtn").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(text);
     confirmToast.style.color = "#86efac";
-    confirmToast.textContent = "Đã sao chép tin nhắn! Giờ chỉ cần dán gửi qua Messenger / Zalo / LINE ♥";
+    confirmToast.textContent = "Đã sao chép tin nhắn! Giờ chỉ cần dán gửi qua Messenger ♥";
   } catch {
     confirmToast.style.color = "#fde68a";
     confirmToast.textContent = "Trình duyệt chặn tự động copy — bạn có thể xem lại chi tiết trên vé để gửi nhé!";
