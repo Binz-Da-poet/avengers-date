@@ -363,6 +363,61 @@ const plannerEl = document.getElementById("planner");
 const acceptBtn = document.getElementById("acceptBtn");
 const shyBtn = document.getElementById("shyBtn");
 let lastDodgeAt = 0;
+let shyPos = null;
+
+function computeNextDodgePosition(prevX, prevY, btnW, btnH) {
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = window.innerHeight;
+  const acceptRect = acceptBtn.getBoundingClientRect();
+
+  const marginX = 14;
+  // Keep clear of iPhone Dynamic Island at top and Home Indicator at bottom
+  const marginTop = 64;
+  const marginBottom = 48;
+  const minX = marginX;
+  const maxX = Math.max(minX, vw - btnW - marginX);
+  const minY = marginTop;
+  const maxY = Math.max(minY, vh - btnH - marginBottom);
+
+  // Prefer jumping to the opposite vertical half so EVERY tap visibly flies across the screen
+  const midY = (minY + maxY) / 2;
+  const preferTop = prevY >= midY;
+  const bandMinY = preferTop ? minY : Math.max(midY, acceptRect.bottom + 18);
+  const bandMaxY = preferTop ? Math.min(midY, acceptRect.top - btnH - 18) : maxY;
+  const hasValidBand = bandMaxY - bandMinY > 24;
+
+  let bestX = minX;
+  let bestY = preferTop ? minY : maxY;
+  let bestDist = -1;
+
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const candidateX = minX + Math.random() * Math.max(0, maxX - minX);
+    const useBand = hasValidBand && attempt < 20;
+    const yStart = useBand ? bandMinY : minY;
+    const yEnd = useBand ? bandMaxY : maxY;
+    const candidateY = yStart + Math.random() * Math.max(0, yEnd - yStart);
+
+    const overlapsAccept =
+      candidateX < acceptRect.right + 16 &&
+      candidateX + btnW > acceptRect.left - 16 &&
+      candidateY < acceptRect.bottom + 16 &&
+      candidateY + btnH > acceptRect.top - 16;
+
+    const dist = Math.hypot(candidateX - prevX, candidateY - prevY);
+
+    if (!overlapsAccept && dist > bestDist) {
+      bestX = candidateX;
+      bestY = candidateY;
+      bestDist = dist;
+      if (dist > 180) break;
+    }
+  }
+
+  return {
+    x: Math.round(Math.max(minX, Math.min(bestX, maxX))),
+    y: Math.round(Math.max(minY, Math.min(bestY, maxY))),
+  };
+}
 
 function dodgeRunawayButton(event) {
   if (event) {
@@ -372,89 +427,62 @@ function dodgeRunawayButton(event) {
 
   // Prevent double-firing when touchstart + pointerdown occur in the same tap
   const now = Date.now();
-  if (now - lastDodgeAt < 180) return;
+  if (now - lastDodgeAt < 160) return;
   lastDodgeAt = now;
 
   const line = SHY_LINES[state.shyClicks % SHY_LINES.length];
   state.shyClicks += 1;
   shyMessage.textContent = line;
 
-  const prevRect = shyBtn.getBoundingClientRect();
+  const isFirstDodge = !shyBtn.classList.contains("is-dodging");
 
-  // Move to body while keeping an invisible placeholder so "OK luôn Ní" never shifts under the finger
-  if (!shyBtn.classList.contains("is-dodging")) {
+  if (isFirstDodge) {
+    const startRect = shyBtn.getBoundingClientRect();
+    const startX = Math.round(startRect.left);
+    const startY = Math.round(startRect.top);
+
     const placeholder = document.createElement("div");
     placeholder.id = "shyPlaceholder";
-    placeholder.style.width = `${prevRect.width}px`;
-    placeholder.style.height = `${prevRect.height}px`;
+    placeholder.style.width = `${startRect.width}px`;
+    placeholder.style.height = `${startRect.height}px`;
     placeholder.style.pointerEvents = "none";
     placeholder.setAttribute("aria-hidden", "true");
     shyBtn.parentNode.insertBefore(placeholder, shyBtn);
 
+    // Detach to body with GPU translate3d at exact starting spot (no transition on detach frame)
+    shyBtn.style.transition = "none";
+    shyBtn.style.transform = `translate3d(${startX}px, ${startY}px, 0)`;
     document.body.appendChild(shyBtn);
-    shyBtn.style.left = `${Math.round(prevRect.left)}px`;
-    shyBtn.style.top = `${Math.round(prevRect.top)}px`;
     shyBtn.classList.add("is-dodging");
-    void shyBtn.offsetWidth;
+
+    const next = computeNextDodgePosition(startX, startY, shyBtn.offsetWidth, shyBtn.offsetHeight);
+    shyPos = next;
+
+    // Trigger silky GPU-accelerated glide on next animation frame
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        shyBtn.style.transition = "";
+        shyBtn.style.transform = `translate3d(${next.x}px, ${next.y}px, 0)`;
+      });
+    });
+    return;
   }
 
-  const vw = document.documentElement.clientWidth || window.innerWidth;
-  const vh = window.innerHeight;
-  const btnW = shyBtn.offsetWidth;
-  const btnH = shyBtn.offsetHeight;
-  const acceptRect = acceptBtn.getBoundingClientRect();
-
-  const marginX = 14;
-  // Keep clear of iPhone Dynamic Island at top and Home Indicator at bottom
-  const marginTop = 64;
-  const marginBottom = 44;
-  const minX = marginX;
-  const maxX = Math.max(minX, vw - btnW - marginX);
-  const minY = marginTop;
-  const maxY = Math.max(minY, vh - btnH - marginBottom);
-
-  let nextX = minX;
-  let nextY = minY;
-
-  for (let attempt = 0; attempt < 30; attempt += 1) {
-    const candidateX = minX + Math.random() * Math.max(0, maxX - minX);
-    const candidateY = minY + Math.random() * Math.max(0, maxY - minY);
-
-    // Avoid overlapping the "OK luôn Ní" button
-    const overlapsAccept =
-      candidateX < acceptRect.right + 20 &&
-      candidateX + btnW > acceptRect.left - 20 &&
-      candidateY < acceptRect.bottom + 20 &&
-      candidateY + btnH > acceptRect.top - 20;
-
-    // Ensure it moves noticeably away from its current spot
-    const movedFarEnough =
-      Math.hypot(candidateX - prevRect.left, candidateY - prevRect.top) > 100;
-
-    if (!overlapsAccept && movedFarEnough) {
-      nextX = candidateX;
-      nextY = candidateY;
-      break;
-    }
-    nextX = candidateX;
-    nextY = candidateY;
-  }
-
-  // Strictly clamp inside viewport bounds
-  nextX = Math.max(minX, Math.min(nextX, maxX));
-  nextY = Math.max(minY, Math.min(nextY, maxY));
-
-  shyBtn.style.left = `${Math.round(nextX)}px`;
-  shyBtn.style.top = `${Math.round(nextY)}px`;
+  const prevX = shyPos ? shyPos.x : 14;
+  const prevY = shyPos ? shyPos.y : 64;
+  const next = computeNextDodgePosition(prevX, prevY, shyBtn.offsetWidth, shyBtn.offsetHeight);
+  shyPos = next;
+  shyBtn.style.transform = `translate3d(${next.x}px, ${next.y}px, 0)`;
 }
 
-// On touch screens (iPhone/Android): intercept touchstart with passive:false to cancel iOS ghost clicks
-shyBtn.addEventListener("touchstart", dodgeRunawayButton, { passive: false });
-// On desktop mouse: dodge on hover as well
-if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+// Use touchstart on touch devices, mouseenter + pointerdown on desktop mouse
+const isTouchDevice = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+if (isTouchDevice) {
+  shyBtn.addEventListener("touchstart", dodgeRunawayButton, { passive: false });
+} else {
   shyBtn.addEventListener("mouseenter", dodgeRunawayButton);
+  shyBtn.addEventListener("pointerdown", dodgeRunawayButton);
 }
-shyBtn.addEventListener("pointerdown", dodgeRunawayButton);
 shyBtn.addEventListener("click", dodgeRunawayButton);
 
 function centerSeatMapScroll() {
