@@ -119,6 +119,7 @@ const activeShowtimePill = document.getElementById("activeShowtimePill");
 const seatFeedback = document.getElementById("seatFeedback");
 const summaryShowtime = document.getElementById("summaryShowtime");
 const summarySeats = document.getElementById("summarySeats");
+const loveNoteInput = document.getElementById("loveNote");
 const confirmToast = document.getElementById("confirmToast");
 const shyMessage = document.getElementById("shyMessage");
 
@@ -287,14 +288,21 @@ function updateTicket() {
 function buildReplyMessage() {
   const show = getCurrentShowtime();
   const sortedSeats = sortSeatIds(state.selectedSeats);
+  const note = loveNoteInput ? loveNoteInput.value.trim() : "";
 
-  return [
+  const lines = [
     "Chốt kèo đi xem Avengers: Doomsday (4DX2D) nha! ♥",
     "• Rạp: United Cinemas Canal City 13 (Screen 10)",
     `• Thời gian: ${show.dayLabel} | ${show.time}`,
     `• Phiên bản: ${show.shortFormat}`,
     `• Ghế chọn: ${sortedSeats.length ? sortedSeats.join(" & ") : "Để tui chọn giúp"}`,
-  ].join("\n");
+  ];
+
+  if (note) {
+    lines.push(`• Lời nhắn: ${note}`);
+  }
+
+  return lines.join("\n");
 }
 
 // Celebratory romantic confetti animation
