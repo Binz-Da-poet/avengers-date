@@ -617,8 +617,9 @@ confirmDateBtn.addEventListener("click", async () => {
   updateTicket();
 
   try {
-    await fetch(NOTIFY_EMAIL_ENDPOINT, {
+    const response = await fetch(NOTIFY_EMAIL_ENDPOINT, {
       method: "POST",
+      signal: AbortSignal.timeout(20000),
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
@@ -635,16 +636,27 @@ confirmDateBtn.addEventListener("click", async () => {
         Loi_nhan: note || "(Không có lời nhắn)",
       }),
     });
-  } catch {
-    // Still confirm visually so the user experience stays seamless
-  } finally {
-    confirmDateBtn.disabled = false;
+    // FormSubmit can answer HTTP 200 with success: "false" (e.g. form not activated)
+    const result = await response.json();
+    if (!response.ok || String(result.success) !== "true") {
+      throw new Error(result.message || `HTTP ${response.status}`);
+    }
+
     confirmDateBtn.classList.add("is-confirmed");
     confirmDateBtn.textContent = "Đã chốt kèo thành công ✓ ♥";
     confirmToast.style.color = "#86efac";
     confirmToast.textContent = `Đã chốt suất ${show.dayLabel} (${show.time}) • Ghế ${sortedSeats.join(" & ")} ♥`;
     launchConfetti();
     openConfirmModal(show, sortedSeats, note);
+  } catch (error) {
+    console.error("Confirm notification failed:", error);
+    state.confirmed = false;
+    updateTicket();
+    confirmToast.style.color = "#fda4af";
+    confirmToast.textContent =
+      "Ôi, chưa gửi được cho tui rồi 🥺 Ní bấm chốt lại lần nữa, hoặc chụp màn hình gửi tui qua Messenger nha!";
+  } finally {
+    confirmDateBtn.disabled = false;
   }
 });
 

@@ -1166,6 +1166,10 @@ body {
   font-size: 0.86rem;
 }
 
+.cms-row[hidden] {
+  display: none;
+}
+
 .cms-row span {
   color: var(--text-muted);
   flex-shrink: 0;
