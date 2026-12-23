@@ -565,6 +565,23 @@ body {
   margin: 0;
 }
 
+.showtime-card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.showtime-empty,
+.seat-data-note {
+  color: var(--text-muted);
+  font-size: 0.83rem;
+  text-align: center;
+}
+
+.showtime-empty {
+  grid-column: 1 / -1;
+}
+
 /* Seat Map Panel */
 .seat-panel {
   width: 100%;

@@ -12,100 +12,149 @@ const BLOCKED_SEATS = new Set([
   "D9", "D10", "D11", "D12",
 ]);
 
-// Source: unitedcinemas.jp/canalcity/daily.php (checked 2026-12-23)
-// availableCount: null = tickets not on sale yet, so seat availability is unknown
-const SHOWTIMES = [
-  {
-    id: "sat-dub-pm",
-    dateIso: "2026-12-26",
-    dayLabel: "Thứ Bảy, 26/12/2026",
-    time: "15:05 – 17:51",
-    formatKey: "dub",
-    formatLabel: "Lồng tiếng Nhật (吹替)",
-    shortFormat: "4DX2D Lồng tiếng (吹替)",
-    badge: "✨ Giờ đẹp nhất",
-    badgeWarn: false,
-    availableCount: null,
-    note: "Suất chiều thứ Bảy, xem xong vừa kịp đi ăn tối.",
-    bestPair: ["E7", "E8"],
-    sold: [],
+// Written every ~30 minutes by .github/workflows/update-showtimes.yml
+const SHOWTIMES_URL =
+  "https://raw.githubusercontent.com/Binz-Da-poet/avengers-date/data/showtimes.json";
+const SHOWTIMES_REFRESH_MS = 5 * 60 * 1000;
+
+// Used until SHOWTIMES_URL loads, or when it cannot be reached
+const FALLBACK_DATA = {
+  checkedAt: "2026-12-23T09:03:00Z",
+  shows: [
+    { date: "2026-12-26", start: "08:45", end: "11:31", format: "dub", status: "upcoming" },
+    { date: "2026-12-26", start: "15:05", end: "17:51", format: "dub", status: "upcoming" },
+    { date: "2026-12-26", start: "21:30", end: "24:16", format: "sub", status: "upcoming" },
+    { date: "2026-12-27", start: "08:45", end: "11:31", format: "dub", status: "upcoming" },
+    { date: "2026-12-27", start: "15:05", end: "17:51", format: "dub", status: "upcoming" },
+    { date: "2026-12-27", start: "21:30", end: "24:16", format: "sub", status: "upcoming" },
+  ],
+};
+
+// Seat maps are entered by hand: the cinema's robots.txt disallows automated
+// access to its ticket pages. Key = show id, for example:
+// "20261226-1505-dub": { checkedAt: "2026-12-24T09:00:00+09:00", sold: ["E7", "E8"] }
+const MANUAL_SEATS = {};
+
+const FORMATS = {
+  sub: {
+    label: "Phụ đề Nhật (字幕) • Tiếng Anh gốc",
+    short: "4DX2D Phụ đề (字幕)",
+    movieCode: "25704",
   },
-  {
-    id: "sat-sub-night",
-    dateIso: "2026-12-26",
-    dayLabel: "Thứ Bảy, 26/12/2026",
-    time: "21:30 – 00:16",
-    formatKey: "sub",
-    formatLabel: "Phụ đề Nhật (字幕) • Tiếng Anh gốc",
-    shortFormat: "4DX2D Phụ đề (字幕)",
-    badge: "Suất khuya",
-    badgeWarn: true,
-    availableCount: null,
-    note: "Bản tiếng Anh gốc duy nhất trong ngày; tan lúc 00:16 rạng sáng, nhớ tính đường về.",
-    bestPair: ["E7", "E8"],
-    sold: [],
+  dub: {
+    label: "Lồng tiếng Nhật (吹替)",
+    short: "4DX2D Lồng tiếng (吹替)",
+    movieCode: "25705",
   },
-  {
-    id: "sun-dub-pm",
-    dateIso: "2026-12-27",
-    dayLabel: "Chủ Nhật, 27/12/2026",
-    time: "15:05 – 17:51",
-    formatKey: "dub",
-    formatLabel: "Lồng tiếng Nhật (吹替)",
-    shortFormat: "4DX2D Lồng tiếng (吹替)",
-    badge: "Suất chiều",
-    badgeWarn: false,
-    availableCount: null,
-    note: "Suất chiều Chủ Nhật, về sớm nghỉ ngơi thoải mái.",
-    bestPair: ["E7", "E8"],
-    sold: [],
-  },
-  {
-    id: "sun-sub-night",
-    dateIso: "2026-12-27",
-    dayLabel: "Chủ Nhật, 27/12/2026",
-    time: "21:30 – 00:16",
-    formatKey: "sub",
-    formatLabel: "Phụ đề Nhật (字幕) • Tiếng Anh gốc",
-    shortFormat: "4DX2D Phụ đề (字幕)",
-    badge: "Suất khuya",
-    badgeWarn: true,
-    availableCount: null,
-    note: "Bản tiếng Anh gốc duy nhất trong ngày; tan lúc 00:16 rạng sáng thứ Hai.",
-    bestPair: ["E7", "E8"],
-    sold: [],
-  },
-  {
-    id: "sat-dub-am",
-    dateIso: "2026-12-26",
-    dayLabel: "Thứ Bảy, 26/12/2026",
-    time: "08:45 – 11:31",
-    formatKey: "dub",
-    formatLabel: "Lồng tiếng Nhật (吹替)",
-    shortFormat: "4DX2D Lồng tiếng (吹替)",
-    badge: "Suất sáng sớm",
-    badgeWarn: false,
-    availableCount: null,
-    note: "Dậy sớm xem phim, xong là vừa giờ ăn trưa.",
-    bestPair: ["E7", "E8"],
-    sold: [],
-  },
-  {
-    id: "sun-dub-am",
-    dateIso: "2026-12-27",
-    dayLabel: "Chủ Nhật, 27/12/2026",
-    time: "08:45 – 11:31",
-    formatKey: "dub",
-    formatLabel: "Lồng tiếng Nhật (吹替)",
-    shortFormat: "4DX2D Lồng tiếng (吹替)",
-    badge: "Suất sáng sớm",
-    badgeWarn: false,
-    availableCount: null,
-    note: "Suất sáng Chủ Nhật, còn nguyên buổi chiều đi chơi tiếp.",
-    bestPair: ["E7", "E8"],
-    sold: [],
-  },
-];
+};
+
+const STATUS_LABELS = {
+  upcoming: "Chưa mở bán vé",
+  open: "🎟️ Đang mở bán vé",
+  closed: "Đã hết vé hoặc ngừng bán",
+};
+
+const WEEKDAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+
+function isValidShow(raw) {
+  return (
+    /^\d{4}-\d{2}-\d{2}$/.test(raw?.date) &&
+    /^\d{2}:\d{2}$/.test(raw.start) &&
+    /^\d{2}:\d{2}$/.test(raw.end) &&
+    Object.hasOwn(FORMATS, raw.format) &&
+    Object.hasOwn(STATUS_LABELS, raw.status)
+  );
+}
+
+function startTimestamp(raw) {
+  const [hours, minutes] = raw.start.split(":").map(Number);
+  return Date.parse(`${raw.date}T00:00:00+09:00`) + (hours * 60 + minutes) * 60000;
+}
+
+// The cinema writes times after midnight as 24:16
+function formatClock(time) {
+  const [hours, minutes] = time.split(":");
+  return `${String(Number(hours) % 24).padStart(2, "0")}:${minutes}`;
+}
+
+function describeTimeOfDay(raw) {
+  const hour = Number(raw.start.slice(0, 2));
+  const late = Number(raw.end.slice(0, 2)) >= 24;
+  if (late) {
+    return {
+      badge: "Suất khuya",
+      warn: true,
+      note: `Tan lúc ${formatClock(raw.end)} rạng sáng hôm sau, nhớ tính đường về nha.`,
+    };
+  }
+  if (hour < 11) return { badge: "Suất sáng", note: "Dậy sớm xem phim, còn nguyên buổi chiều đi chơi tiếp." };
+  if (hour < 14) return { badge: "Suất trưa", note: "Xem xong vẫn còn cả buổi chiều bên nhau." };
+  if (hour < 18) return { badge: "✨ Giờ đẹp", note: "Suất chiều, xem xong vừa kịp đi ăn tối." };
+  return { badge: "Suất tối", note: "Ăn tối nhẹ rồi vào rạp là đẹp." };
+}
+
+function findBestPair(sold) {
+  const rowCost = { A: 6, B: 4, C: 2, D: 1, E: 0, F: 1.5 };
+  let best = [];
+  let bestCost = Infinity;
+  ROWS.forEach((row) => {
+    PODS.forEach((pod) => {
+      pod.slice(0, -1).forEach((col) => {
+        const pair = [`${row}${col}`, `${row}${col + 1}`];
+        if (pair.some((seat) => sold.includes(seat) || BLOCKED_SEATS.has(seat))) return;
+        const cost = rowCost[row] + Math.abs(col + 0.5 - 8.5);
+        if (cost < bestCost) {
+          best = pair;
+          bestCost = cost;
+        }
+      });
+    });
+  });
+  return best;
+}
+
+function buildShowtimes(data) {
+  return data.shows
+    .filter((raw) => isValidShow(raw) && startTimestamp(raw) > Date.now())
+    .sort((a, b) => startTimestamp(a) - startTimestamp(b))
+    .map((raw) => {
+      const [year, month, day] = raw.date.split("-");
+      const id = `${raw.date.replaceAll("-", "")}-${raw.start.replace(":", "")}-${raw.format}`;
+      const seats = MANUAL_SEATS[id] || null;
+      const sold = seats ? seats.sold : [];
+      const { badge, warn = false, note } = describeTimeOfDay(raw);
+      return {
+        id,
+        dateIso: raw.date,
+        start: raw.start,
+        dayLabel: `${WEEKDAYS[new Date(`${raw.date}T00:00:00Z`).getUTCDay()]}, ${day}/${month}/${year}`,
+        time: `${formatClock(raw.start)} – ${formatClock(raw.end)}`,
+        formatKey: raw.format,
+        formatLabel: FORMATS[raw.format].label,
+        shortFormat: FORMATS[raw.format].short,
+        movieCode: /^\d+$/.test(raw.movieCode) ? raw.movieCode : FORMATS[raw.format].movieCode,
+        status: raw.status,
+        badge,
+        badgeWarn: warn,
+        note,
+        seatsCheckedAt: seats ? seats.checkedAt : null,
+        availableCount: seats ? 88 - sold.length : null,
+        bestPair: findBestPair(sold),
+        sold,
+      };
+    });
+}
+
+// Afternoon first, then anything still bookable
+function pickDefaultShow(shows) {
+  const bookable = shows.filter((s) => s.status !== "closed");
+  const isAfternoon = (s) => s.start >= "11:00" && s.start < "18:00";
+  return bookable.find(isAfternoon) || bookable[0] || null;
+}
+
+let scheduleData = FALLBACK_DATA;
+let SHOWTIMES = buildShowtimes(scheduleData);
+const initialShow = pickDefaultShow(SHOWTIMES);
 
 const SHY_LINES = [
   "Ủa ai cho đi với anh SÁNG? Chọn lại 'OK luôn Ní' đi nè 😤",
@@ -117,8 +166,8 @@ const SHY_LINES = [
 
 const state = {
   filter: "all",
-  selectedShowtimeId: SHOWTIMES[0].id,
-  selectedSeats: [...SHOWTIMES[0].bestPair],
+  selectedShowtimeId: initialShow ? initialShow.id : null,
+  selectedSeats: initialShow ? [...initialShow.bestPair] : [],
   selectedExtras: new Set(["Bắp phô mai & Nước ngọt"]),
   shyClicks: 0,
   confirmed: false,
@@ -130,6 +179,7 @@ const seatMapEl = document.getElementById("seatMap");
 const seatMapScroll = document.getElementById("seatMapScroll");
 const activeShowtimePill = document.getElementById("activeShowtimePill");
 const seatFeedback = document.getElementById("seatFeedback");
+const seatDataNote = document.getElementById("seatDataNote");
 const summaryShowtime = document.getElementById("summaryShowtime");
 const summarySeats = document.getElementById("summarySeats");
 const loveNoteInput = document.getElementById("loveNote");
@@ -137,7 +187,7 @@ const confirmToast = document.getElementById("confirmToast");
 const shyMessage = document.getElementById("shyMessage");
 
 function getCurrentShowtime() {
-  return SHOWTIMES.find((s) => s.id === state.selectedShowtimeId) || SHOWTIMES[0];
+  return SHOWTIMES.find((s) => s.id === state.selectedShowtimeId) || null;
 }
 
 function isPrimeSeat(row, col) {
@@ -157,6 +207,15 @@ function renderShowtimes() {
     (s) => state.filter === "all" || s.formatKey === state.filter
   );
 
+  if (!filtered.length) {
+    showtimeGrid.innerHTML = `<p class="showtime-empty">${
+      SHOWTIMES.length
+        ? "Cuối tuần này không còn suất nào của phiên bản này."
+        : "Rạp chưa ra lịch cho cuối tuần tới, Ní quay lại sau nha ♥"
+    }</p>`;
+    return;
+  }
+
   showtimeGrid.innerHTML = filtered
     .map((show) => {
       const isSelected = show.id === state.selectedShowtimeId;
@@ -166,6 +225,7 @@ function renderShowtimes() {
           class="showtime-card ${isSelected ? "selected" : ""}"
           data-id="${show.id}"
           aria-pressed="${isSelected}"
+          ${show.status === "closed" ? "disabled" : ""}
         >
           <div class="showtime-top">
             <span class="showtime-day">${show.dayLabel}</span>
@@ -174,7 +234,7 @@ function renderShowtimes() {
           <div class="showtime-time">${show.time}</div>
           <div class="showtime-meta-row">
             <span class="format-pill ${show.formatKey}">${show.formatLabel}</span>
-            <span class="seats-count">${show.availableCount === null ? "Chưa mở bán vé" : `Còn ${show.availableCount}/88 ghế`}</span>
+            <span class="seats-count">${STATUS_LABELS[show.status]}${show.availableCount === null ? "" : ` • Còn ${show.availableCount}/88 ghế`}</span>
           </div>
           <p class="showtime-note">${show.note}</p>
         </button>
@@ -200,7 +260,16 @@ function renderShowtimes() {
 
 function renderSeatMap() {
   const show = getCurrentShowtime();
+  if (!show) {
+    activeShowtimePill.textContent = "Chưa có suất chiếu";
+    seatMapEl.innerHTML = "";
+    seatDataNote.textContent = "";
+    return;
+  }
   const soldSet = new Set(show.sold);
+  seatDataNote.textContent = show.seatsCheckedAt
+    ? `Ghế đã đặt tính đến ${formatCheckedAt(show.seatsCheckedAt)}, ghế thực tế xem lúc đặt vé.`
+    : "Sơ đồ chưa có dữ liệu ghế đã bán, ghế thực tế xem lúc đặt vé nha.";
 
   activeShowtimePill.textContent = `${show.dayLabel} • ${show.time} • ${show.shortFormat}`;
 
@@ -292,7 +361,9 @@ function updateTicket() {
   const show = getCurrentShowtime();
   const sortedSeats = sortSeatIds(state.selectedSeats);
 
-  summaryShowtime.textContent = `${show.dayLabel} • ${show.time} (${show.shortFormat})`;
+  summaryShowtime.textContent = show
+    ? `${show.dayLabel} • ${show.time} (${show.shortFormat})`
+    : "Chưa có suất chiếu";
   summarySeats.textContent = sortedSeats.length
     ? `${sortedSeats.join(" & ")} (${sortedSeats.length} ghế)`
     : "Chưa chọn ghế";
@@ -305,17 +376,15 @@ function updateTicket() {
 
 // Direct U-ONLINE ticket page for one showing. Seats cannot be preselected by URL.
 // Before tickets go on sale the cinema redirects this link to its home page.
-const BOOKING_MOVIE_CODES = { sub: "25704", dub: "25705" };
-
 function buildBookingUrl(show) {
   const date = show.dateIso.replaceAll("-", "");
-  const start = show.time.slice(0, 5).replace(":", "");
+  const start = show.start.replace(":", "");
   const params = new URLSearchParams({
     tc: "014", // Canal City 13
     sd: date,
     sc: "010", // Screen 10
     st: `${date}${start}00`,
-    mc: BOOKING_MOVIE_CODES[show.formatKey],
+    mc: show.movieCode,
   });
   return `https://www.unitedcinemas.jp/all/cc.php?${params}`;
 }
@@ -557,9 +626,10 @@ document.querySelectorAll(".filter-chip").forEach((chip) => {
     const visible = SHOWTIMES.filter(
       (s) => state.filter === "all" || s.formatKey === state.filter
     );
-    if (!visible.some((s) => s.id === state.selectedShowtimeId) && visible.length) {
-      state.selectedShowtimeId = visible[0].id;
-      state.selectedSeats = [...visible[0].bestPair];
+    const nextShow = pickDefaultShow(visible);
+    if (!visible.some((s) => s.id === state.selectedShowtimeId) && nextShow) {
+      state.selectedShowtimeId = nextShow.id;
+      state.selectedSeats = [...nextShow.bestPair];
       state.confirmed = false;
       renderSeatMap();
       updateTicket();
@@ -570,6 +640,7 @@ document.querySelectorAll(".filter-chip").forEach((chip) => {
 
 document.getElementById("autoPickBtn").addEventListener("click", () => {
   const show = getCurrentShowtime();
+  if (!show || !show.bestPair.length) return;
   state.selectedSeats = [...show.bestPair];
   state.confirmed = false;
   renderSeatMap();
@@ -617,6 +688,12 @@ confirmModal.addEventListener("click", (event) => {
 });
 
 confirmDateBtn.addEventListener("click", async () => {
+  if (!getCurrentShowtime()) {
+    confirmToast.style.color = "#fda4af";
+    confirmToast.textContent = "Chưa có suất chiếu nào để chốt, Ní quay lại sau nha!";
+    return;
+  }
+
   if (!state.selectedSeats.length) {
     confirmToast.style.color = "#fda4af";
     confirmToast.textContent = "Chọn ít nhất 1 ghế trên sơ đồ trước khi chốt nha!";
@@ -680,8 +757,85 @@ confirmDateBtn.addEventListener("click", async () => {
   }
 });
 
+function formatCheckedAt(iso) {
+  return new Intl.DateTimeFormat("vi-VN", {
+    timeZone: "Asia/Tokyo",
+    hour: "2-digit",
+    minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(iso));
+}
+
+function renderScheduleInfo() {
+  document.getElementById("scheduleUpdated").textContent =
+    `Tất cả là lịch chiếu 4DX2D thực tế tại Screen 10 (cập nhật ${formatCheckedAt(scheduleData.checkedAt)}, giờ Nhật).`;
+  document.getElementById("filterAll").textContent = `Tất cả (${SHOWTIMES.length} suất)`;
+
+  const dates = [...new Set(SHOWTIMES.map((s) => s.dateIso))];
+  if (dates.length) {
+    const [year, month, day] = dates.at(-1).split("-");
+    const [, firstMonth, firstDay] = dates[0].split("-");
+    const first = dates.length === 1 ? "" : firstMonth === month ? `${firstDay}–` : `${firstDay}/${firstMonth}–`;
+    document.getElementById("heroDates").textContent =
+      `Lời Mời Hẹn Hò Cuối Tuần • ${first}${day}/${month}/${year}`;
+  }
+}
+
+function announceSuggestedSeats() {
+  const show = getCurrentShowtime();
+  seatFeedback.textContent = show
+    ? `Đang gợi ý sẵn cặp ghế đẹp ${state.selectedSeats.join(" & ")} cho suất ${show.time} ✨`
+    : "";
+}
+
+function applySchedule(data) {
+  scheduleData = data;
+  SHOWTIMES = buildShowtimes(data);
+
+  // Keep the guest's choice unless that showing is gone or no longer sold
+  const current = getCurrentShowtime();
+  if (!current || (current.status === "closed" && !state.confirmed)) {
+    const next = pickDefaultShow(SHOWTIMES);
+    const hadChoice = Boolean(state.selectedShowtimeId);
+    state.selectedShowtimeId = next ? next.id : null;
+    state.selectedSeats = next ? [...next.bestPair] : [];
+    if (!state.confirmed) {
+      announceSuggestedSeats();
+      if (hadChoice && next) {
+        seatFeedback.textContent = `Suất trước không còn nữa, đổi sang ${next.dayLabel} • ${next.time} nha ✨`;
+      }
+    }
+    state.confirmed = false;
+  }
+
+  renderScheduleInfo();
+  renderShowtimes();
+  renderSeatMap();
+  updateTicket();
+}
+
+async function refreshSchedule() {
+  let data = scheduleData;
+  try {
+    const response = await fetch(SHOWTIMES_URL, { cache: "no-cache", signal: AbortSignal.timeout(10000) });
+    const latest = response.ok ? await response.json() : null;
+    if (Array.isArray(latest?.shows) && Date.parse(latest.checkedAt) >= Date.parse(scheduleData.checkedAt)) {
+      data = latest;
+    }
+  } catch (error) {
+    console.warn("Could not refresh showtimes:", error);
+  }
+  // Do not swap the showing while a confirmation is being sent
+  if (!confirmDateBtn.disabled) applySchedule(data);
+}
+
 // Initialize
-renderShowtimes();
-renderSeatMap();
-updateTicket();
-seatFeedback.textContent = `Đang gợi ý sẵn cặp ghế đẹp ${state.selectedSeats.join(" & ")} cho suất ${getCurrentShowtime().time} ✨`;
+applySchedule(FALLBACK_DATA);
+announceSuggestedSeats();
+refreshSchedule();
+setInterval(refreshSchedule, SHOWTIMES_REFRESH_MS);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshSchedule();
+});
