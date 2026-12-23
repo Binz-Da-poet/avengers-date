@@ -303,6 +303,23 @@ function updateTicket() {
   }
 }
 
+// Direct U-ONLINE ticket page for one showing. Seats cannot be preselected by URL.
+// Before tickets go on sale the cinema redirects this link to its home page.
+const BOOKING_MOVIE_CODES = { sub: "25704", dub: "25705" };
+
+function buildBookingUrl(show) {
+  const date = show.dateIso.replaceAll("-", "");
+  const start = show.time.slice(0, 5).replace(":", "");
+  const params = new URLSearchParams({
+    tc: "014", // Canal City 13
+    sd: date,
+    sc: "010", // Screen 10
+    st: `${date}${start}00`,
+    mc: BOOKING_MOVIE_CODES[show.formatKey],
+  });
+  return `https://www.unitedcinemas.jp/all/cc.php?${params}`;
+}
+
 function buildReplyMessage() {
   const show = getCurrentShowtime();
   const sortedSeats = sortSeatIds(state.selectedSeats);
@@ -625,7 +642,7 @@ confirmDateBtn.addEventListener("click", async () => {
         Accept: "application/json",
       },
       body: JSON.stringify({
-        _subject: `♥ Chốt kèo Avengers: Doomsday (${show.dayLabel} | ${show.time})`,
+        _subject: `♥ Chốt kèo Avengers: Doomsday (${show.dayLabel} | ${show.time} | Ghế ${sortedSeats.join(" & ")})`,
         _template: "table",
         _captcha: "false",
         Phim: "Avengers: Doomsday (4DX2D) — United Cinemas Canal City 13 (Screen 10)",
@@ -634,6 +651,9 @@ confirmDateBtn.addEventListener("click", async () => {
         Phien_ban: show.shortFormat,
         Ghe_chon: sortedSeats.join(" & "),
         Loi_nhan: note || "(Không có lời nhắn)",
+        Link_dat_ve: buildBookingUrl(show),
+        Luu_y: `Mở link rồi chọn ghế ${sortedSeats.join(" & ")}. Nếu link về trang chủ rạp thì suất này chưa mở bán (hoặc đã ngừng bán).`,
+        Lich_chieu_ngay_nay: `https://www.unitedcinemas.jp/canalcity/daily.php?date=${show.dateIso}`,
       }),
     });
     // FormSubmit can answer HTTP 200 with success: "false" (e.g. form not activated)
