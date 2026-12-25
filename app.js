@@ -12,9 +12,8 @@ const BLOCKED_SEATS = new Set([
   "D9", "D10", "D11", "D12",
 ]);
 
-// Written every ~30 minutes by .github/workflows/update-showtimes.yml
-const SHOWTIMES_URL =
-  "https://raw.githubusercontent.com/Binz-Da-poet/avengers-date/data/showtimes.json";
+// Refreshed by hand with scripts/update-showtimes.mjs
+const SHOWTIMES_URL = "showtimes.json";
 const SHOWTIMES_REFRESH_MS = 5 * 60 * 1000;
 
 // Used until SHOWTIMES_URL loads, or when it cannot be reached

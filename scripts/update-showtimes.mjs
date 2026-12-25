@@ -1,5 +1,8 @@
 // Reads the cinema's public schedule page and writes the coming weekend's
-// 4DX2D showings to a JSON file. Usage: node update-showtimes.mjs <output.json>
+// 4DX2D showings to a JSON file. Run by hand, then commit the result:
+//   node scripts/update-showtimes.mjs showtimes.json
+//
+// Not scheduled on GitHub Actions: the cinema answers HTTP 403 to its runners.
 //
 // Only /canalcity/daily.php is requested. The ticket pages (/all/cc.php and
 // /sticket/, which hold the seat maps) are disallowed by the cinema's
